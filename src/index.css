@@ -1,0 +1,263 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #f4f4f5;
+    background-color: #0e0e10;
+    color-scheme: dark;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.25);
+  }
+}
+
+/* --- AGOS Carbon-Noir Signature Motion & Effects --- */
+@keyframes agosFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes agosSonarPulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0.75);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes agosSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes agosRadarSweep {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes agosStrokeReveal {
+  from {
+    stroke-dashoffset: 1200;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes agosScanline {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.22;
+  }
+  80% {
+    opacity: 0.22;
+  }
+  100% {
+    transform: translateY(650%);
+    opacity: 0;
+  }
+}
+
+@keyframes agosQuietBreath {
+  0%, 100% {
+    opacity: 0.75;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.04);
+  }
+}
+
+.agos-quiet-glow {
+  animation: agosQuietBreath 8s ease-in-out infinite;
+}
+
+.agos-workspace-bg {
+  background-color: #09090b;
+}
+
+.agos-enter {
+  animation: agosFadeUp 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.agos-delay-1 {
+  animation-delay: 60ms;
+}
+
+.agos-delay-2 {
+  animation-delay: 120ms;
+}
+
+.agos-delay-3 {
+  animation-delay: 180ms;
+}
+
+.agos-delay-4 {
+  animation-delay: 240ms;
+}
+
+.agos-sonar-ring {
+  animation: agosSonarPulse 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.agos-impeller-spin {
+  animation: agosSpinSlow 2.2s linear infinite;
+}
+
+.agos-radar-cone {
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 255, 255, 0) 0deg,
+    rgba(255, 255, 255, 0) 295deg,
+    rgba(255, 255, 255, 0.05) 338deg,
+    rgba(255, 255, 255, 0.16) 358deg,
+    rgba(255, 255, 255, 0) 360deg
+  );
+  animation: agosRadarSweep 7.5s linear infinite;
+}
+
+.agos-curve-draw {
+  stroke-dasharray: 1200;
+  animation: agosStrokeReveal 950ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.agos-scanline {
+  animation: agosScanline 6.5s linear infinite;
+}
+
+/* Tactile Carbon hover sheen */
+.agos-surface-hover {
+  transition:
+    border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.agos-surface-hover:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Monochrome carbon precision range slider */
+input[type="range"].agos-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  background: #27272a;
+  outline: none;
+}
+
+input[type="range"].agos-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #09090b;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), 0 0 12px rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].agos-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+input[type="range"].agos-slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agos-enter,
+  .agos-sonar-ring,
+  .agos-impeller-spin,
+  .agos-radar-cone,
+  .agos-curve-draw,
+  .agos-scanline {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html, body, main {
+    background: #ffffff !important;
+    color: #09090b !important;
+    color-scheme: light !important;
+    border: none !important;
+  }
+  .print-surface,
+  .print-surface * {
+    background-color: transparent !important;
+    color: #09090b !important;
+    border-color: #d4d4d8 !important;
+    box-shadow: none !important;
+  }
+  .print-surface {
+    background-color: #ffffff !important;
+    break-inside: avoid;
+  }
+}

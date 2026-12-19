@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: agos-digital-twin
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: AGOS_DEMO_MODE
+        value: "true"
+      - key: AGOS_SENSOR_KEY
+        generateValue: true
