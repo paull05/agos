@@ -141,8 +141,44 @@ export const AuthModal: React.FC<Props> = ({
   };
 
   const handleGoogleFallbackClick = () => {
+    if (!googleClientId) {
+      setError(
+        'Google Sign-In requires VITE_GOOGLE_CLIENT_ID in .env or Vercel/Render Environment Variables.'
+      );
+      return;
+    }
+    if (window.google?.accounts?.id) {
+      if (googleBtnRef.current) {
+        window.google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: async (resp) => {
+            if (!resp.credential) return;
+            setBusy(true);
+            setError(null);
+            try {
+              await onGoogleLogin(resp.credential);
+              onClose();
+            } catch (err) {
+              setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+            } finally {
+              setBusy(false);
+            }
+          },
+        });
+        googleBtnRef.current.innerHTML = '';
+        window.google.accounts.id.renderButton(googleBtnRef.current, {
+          theme: 'filled_black',
+          size: 'large',
+          width: 312,
+          text: 'continue_with',
+          shape: 'rectangular',
+        });
+        setGoogleReady(true);
+      }
+      return;
+    }
     setError(
-      'Google Sign-In is ready once VITE_GOOGLE_CLIENT_ID is added to .env. Use Email, Sign up, or Demo below.'
+      'Google Sign-In script could not load. Please restart `npm start` (so updated CSP headers apply) and refresh.'
     );
   };
 
