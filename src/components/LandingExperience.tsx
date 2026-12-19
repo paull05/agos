@@ -3,7 +3,7 @@ import { ArrowRight, Download } from 'lucide-react';
 import type { GeoLocationAnchor } from '../engine/geoProjection';
 import type { AuthUser, OrgSettings } from '../services/agosApi';
 import type { EvacuationShelter, SimulationParams, SimulationResult } from '../types/agos';
-import { getPagasaAlert, UI_COPY, type AgosLang } from '../utils/agosI18n';
+import { UI_COPY, type AgosLang } from '../utils/agosI18n';
 
 type TargetTab = 'dashboard' | 'twin' | 'evacuation' | 'operations' | 'analytics' | 'system';
 
@@ -28,9 +28,6 @@ interface Props {
 export const LandingExperience: React.FC<Props> = ({
   orgSettings,
   basinLocation,
-  params,
-  simulation,
-  shelters,
   backendConnected,
   user,
   lang,
@@ -43,9 +40,12 @@ export const LandingExperience: React.FC<Props> = ({
 }) => {
   const [exiting, setExiting] = useState(false);
   const t = UI_COPY[lang];
-  const pagasa = getPagasaAlert(params.rainfallMmHr, simulation.summary.maxDepthM, lang);
 
   const triggerEnter = (fn: () => void) => {
+    if (!user) {
+      fn();
+      return;
+    }
     if (exiting) return;
     setExiting(true);
     window.setTimeout(fn, 180);
@@ -159,26 +159,17 @@ export const LandingExperience: React.FC<Props> = ({
         </div>
       </main>
 
-      {/* Quiet Single-Line Footer with PAGASA Rainfall Status */}
-      <footer className="relative z-10 w-full max-w-5xl mx-auto px-6 py-5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono text-zinc-500 agos-enter agos-delay-4">
-        <div className="flex items-center gap-2.5">
+      {/* Ultra-Clean Minimal Footer */}
+      <footer className="relative z-10 w-full max-w-5xl mx-auto px-6 py-5 border-t border-white/[0.06] flex items-center justify-between gap-3 text-[11px] font-mono text-zinc-500 agos-enter agos-delay-4">
+        <div className="flex items-center gap-2">
           <span
             className={`w-1.5 h-1.5 rounded-full ${
               backendConnected ? 'bg-emerald-400' : 'bg-zinc-500'
             }`}
           />
           <span>{basinLocation.label}</span>
-          <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] ${pagasa.badgeClass}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${pagasa.dotClass}`} />
-            {pagasa.code}
-          </span>
         </div>
-        <div className="flex items-center gap-5 tabular-nums">
-          <span>{params.rainfallMmHr} mm/hr</span>
-          <span>{simulation.summary.maxDepthM.toFixed(2)}m peak</span>
-          <span>{simulation.summary.activePumpCount}/3 pumps</span>
-          <span>{shelters.length} shelters</span>
-        </div>
+        <span className="text-zinc-600">{orgSettings.systemTitle} v1.2</span>
       </footer>
     </div>
   );

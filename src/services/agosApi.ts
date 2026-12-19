@@ -75,6 +75,7 @@ export interface NewIncidentInput {
 export interface BootstrapResponse {
   user: AuthUser | null;
   demoMode: boolean;
+  googleClientId?: string;
   settings: OrgSettings;
   incidents: FieldIncident[];
   scenarios: SavedScenario[];
@@ -135,6 +136,26 @@ export async function loginOperator(email: string, password: string): Promise<Au
   const data = await requestJson<{ user: AuthUser }>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
+  });
+  return data.user;
+}
+
+export async function registerOperator(
+  displayName: string,
+  email: string,
+  password: string
+): Promise<AuthUser> {
+  const data = await requestJson<{ user: AuthUser }>('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ displayName, email, password }),
+  });
+  return data.user;
+}
+
+export async function loginWithGoogleApi(credential: string): Promise<AuthUser> {
+  const data = await requestJson<{ user: AuthUser }>('/api/auth/google', {
+    method: 'POST',
+    body: JSON.stringify({ credential }),
   });
   return data.user;
 }

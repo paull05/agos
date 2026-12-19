@@ -73,6 +73,20 @@ test('AGOS Full-Stack API: RBAC, CSRF guard, user management, password change, b
     });
     assert.equal(csrfRes.status, 403);
 
+    // 2.5 Self-service Sign Up (/api/auth/register)
+    const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        displayName: 'Maria Clara',
+        email: 'maria@leyte.gov.ph',
+        password: 'Password123!',
+      }),
+    });
+    assert.equal(regRes.status, 201);
+    const regData = await regRes.json();
+    assert.equal(regData.user.role, 'operator');
+
     // 3. Field crew login & RBAC enforcement
     const crew = await login(baseUrl, 'crew@agos.local', 'Crew1234!');
     assert.equal(crew.user.role, 'field_crew');

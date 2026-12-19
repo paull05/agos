@@ -67,7 +67,7 @@ function setSecurityHeaders(res) {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=()');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none';"
+    "default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; frame-ancestors 'none';"
   );
 }
 
@@ -241,6 +241,11 @@ export function createAgosServer(options = {}) {
     (process.env.AGOS_DEMO_MODE !== undefined
       ? process.env.AGOS_DEMO_MODE === 'true'
       : !isProd);
+  const googleClientId =
+    options.googleClientId ??
+    process.env.VITE_GOOGLE_CLIENT_ID ??
+    process.env.GOOGLE_CLIENT_ID ??
+    '';
 
   const dbPath = options.dbPath ?? process.env.AGOS_DB_PATH ?? path.join(ROOT_DIR, 'data', 'agos.db');
   const backupDir =
@@ -323,6 +328,7 @@ export function createAgosServer(options = {}) {
     return {
       user,
       demoMode,
+      googleClientId,
       settings: mapSettings(settingsRow),
       incidents,
       scenarios,
@@ -476,6 +482,152 @@ export function createAgosServer(options = {}) {
           targetType: 'session',
           targetId: user.id,
           details: `Signed in as ${user.role}`,
+        });
+
+        const cookieParts = [
+          `agos_session=${token}`,
+          'HttpOnly',
+          'SameSite=Lax',
+          'Path=/',
+          `Max-Age=${12 * 60 * 60}`,
+        ];
+        if (isProd) cookieParts.push('Secure');
+
+        return sendJson(res, 200, { user }, { 'Set-Cookie': cookieParts.join('; ') });
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/register') {
+        const ip = req.socket.remoteAddress || 'local';
+        if (!checkRateLimit(ip)) {
+          return sendJson(res, 429, { error: 'Too many attempts. Please wait a few minutes.' });
+        }
+        const body = await readJsonBody(req);
+        const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+        const displayName = String(body.displayName || '').trim().slice(0, 100);
+        const password = String(body.password || '');
+        if (!email || !email.includes('@')) {
+          return sendJson(res, 400, { error: 'Please enter a valid email address.' });
+        }
+        if (!displayName) {
+          return sendJson(res, 400, { error: 'Please enter your full name.' });
+        }
+        if (password.length < 8) {
+          return sendJson(res, 400, { error: 'Password must be at least 8 characters.' });
+        }
+        const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+        if (existing) {
+          return sendJson(res, 409, { error: 'An account with this email already exists.' });
+        }
+        const settingsRow = db.prepare('SELECT organization_name FROM org_settings WHERE id = 1').get();
+        const orgName = settingsRow?.organization_name || 'Leyte Provincial DRRMO';
+        const userId = makeId('USR');
+        const now = new Date();
+        db.prepare(`
+          INSERT INTO users (id, email, display_name, role, organization, password_hash, is_active, created_at)
+          VALUES (?, ?, ?, 'operator', ?, ?, 1, ?)
+        `).run(userId, email, displayName, orgName, hashPassword(password), now.toISOString());
+
+        const token = crypto.randomBytes(32).toString('hex');
+        const expires = new Date(now.getTime() + 12 * 60 * 60 * 1000);
+        db.prepare('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+          .run(token, userId, now.toISOString(), expires.toISOString());
+
+        const user = {
+          id: userId,
+          email,
+          displayName,
+          role: 'operator',
+          organization: orgName,
+        };
+        writeAuditLog(db, {
+          actor: user,
+          action: 'auth.register',
+          targetType: 'user',
+          targetId: userId,
+          details: `Registered new operator account (${email})`,
+        });
+
+        const cookieParts = [
+          `agos_session=${token}`,
+          'HttpOnly',
+          'SameSite=Lax',
+          'Path=/',
+          `Max-Age=${12 * 60 * 60}`,
+        ];
+        if (isProd) cookieParts.push('Secure');
+
+        return sendJson(res, 201, { user }, { 'Set-Cookie': cookieParts.join('; ') });
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/google') {
+        const body = await readJsonBody(req);
+        const credential = String(body.credential || '').trim();
+        if (!credential) {
+          return sendJson(res, 400, { error: 'Missing Google ID token.' });
+        }
+        if (!googleClientId) {
+          return sendJson(res, 503, {
+            error: 'Google Sign-In is not configured on this server yet (set VITE_GOOGLE_CLIENT_ID in .env).',
+          });
+        }
+
+        const verifyRes = await fetch(
+          `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+        );
+        if (!verifyRes.ok) {
+          return sendJson(res, 401, { error: 'Google token verification failed.' });
+        }
+        const info = await verifyRes.json();
+        if (info.aud !== googleClientId) {
+          return sendJson(res, 401, { error: 'Google token audience mismatch.' });
+        }
+        if (info.email_verified !== 'true' && info.email_verified !== true) {
+          return sendJson(res, 401, { error: 'Google account email is not verified.' });
+        }
+
+        const email = String(info.email || '').trim().toLowerCase().slice(0, 160);
+        const displayName = String(info.name || email.split('@')[0] || 'Google Operator').slice(0, 100);
+        const now = new Date();
+        let userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+        if (userRow && !userRow.is_active) {
+          return sendJson(res, 403, { error: 'This operator account has been deactivated.' });
+        }
+        if (!userRow) {
+          const settingsRow = db.prepare('SELECT organization_name FROM org_settings WHERE id = 1').get();
+          const orgName = settingsRow?.organization_name || 'Leyte Provincial DRRMO';
+          const userId = makeId('USR');
+          db.prepare(`
+            INSERT INTO users (id, email, display_name, role, organization, password_hash, is_active, created_at)
+            VALUES (?, ?, ?, 'operator', ?, ?, 1, ?)
+          `).run(
+            userId,
+            email,
+            displayName,
+            orgName,
+            hashPassword(crypto.randomBytes(24).toString('hex')),
+            now.toISOString()
+          );
+          userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+        }
+
+        const token = crypto.randomBytes(32).toString('hex');
+        const expires = new Date(now.getTime() + 12 * 60 * 60 * 1000);
+        db.prepare('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+          .run(token, userRow.id, now.toISOString(), expires.toISOString());
+
+        const user = {
+          id: userRow.id,
+          email: userRow.email,
+          displayName: userRow.display_name,
+          role: userRow.role,
+          organization: userRow.organization,
+        };
+        writeAuditLog(db, {
+          actor: user,
+          action: 'auth.google_login',
+          targetType: 'session',
+          targetId: user.id,
+          details: `Signed in with Google (${email})`,
         });
 
         const cookieParts = [

@@ -45,7 +45,9 @@ import {
   dispatchIncidentApi,
   fetchBootstrap,
   loginOperator,
+  loginWithGoogleApi,
   logoutOperator,
+  registerOperator,
   saveScenarioApi,
   sendSimulatedSensorTelemetry,
   updateOrgSettingsApi,
@@ -144,6 +146,10 @@ function AgosWorkspace() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [backendConnected, setBackendConnected] = useState(false);
   const [demoMode, setDemoMode] = useState(true);
+  const [googleClientId, setGoogleClientId] = useState<string>(
+    () => (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || ''
+  );
+  const [pendingEntry, setPendingEntry] = useState<'dashboard' | 'drill' | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
@@ -178,6 +184,9 @@ function AgosWorkspace() {
         if (cancelled) return;
         setBackendConnected(true);
         setDemoMode(Boolean(data.demoMode));
+        if (data.googleClientId) {
+          setGoogleClientId(data.googleClientId);
+        }
         setUser(data.user);
         setOrgSettings(data.settings);
         setIncidents(data.incidents);
@@ -337,12 +346,22 @@ function AgosWorkspace() {
     setPresetMenuOpen(false);
   };
 
+  const completeAuthEntry = (nextUser: AuthUser) => {
+    setUser(nextUser);
+    setSyncNotice(null);
+    if (pendingEntry === 'drill') {
+      setPendingEntry(null);
+      handleRunCrisisDrill();
+      return;
+    }
+    setPendingEntry(null);
+    setShowLanding(false);
+  };
+
   const handleLogin = async (email: string, password: string): Promise<AuthUser> => {
     if (backendConnected) {
       const nextUser = await loginOperator(email, password);
-      setUser(nextUser);
-      setSyncNotice(null);
-      setShowLanding(false);
+      completeAuthEntry(nextUser);
       return nextUser;
     }
     const role =
@@ -359,9 +378,35 @@ function AgosWorkspace() {
       role,
       organization: orgSettings.organizationName,
     };
-    setUser(localUser);
-    setShowLanding(false);
+    completeAuthEntry(localUser);
     return localUser;
+  };
+
+  const handleRegister = async (
+    displayName: string,
+    email: string,
+    password: string
+  ): Promise<AuthUser> => {
+    if (backendConnected) {
+      const nextUser = await registerOperator(displayName, email, password);
+      completeAuthEntry(nextUser);
+      return nextUser;
+    }
+    const localUser: AuthUser = {
+      id: `LOCAL-${Date.now().toString(36).toUpperCase()}`,
+      email,
+      displayName,
+      role: 'operator',
+      organization: orgSettings.organizationName,
+    };
+    completeAuthEntry(localUser);
+    return localUser;
+  };
+
+  const handleGoogleLogin = async (credential: string): Promise<AuthUser> => {
+    const nextUser = await loginWithGoogleApi(credential);
+    completeAuthEntry(nextUser);
+    return nextUser;
   };
 
   const handleAuthButtonClick = async () => {
@@ -375,6 +420,7 @@ function AgosWorkspace() {
         await logoutOperator();
       }
       setUser(null);
+      setShowLanding(true);
     } finally {
       setAuthBusy(false);
     }
@@ -974,7 +1020,7 @@ function AgosWorkspace() {
     </div>
   );
 
-  if (showLanding) {
+  if (showLanding || !user) {
     return (
       <>
         <LandingExperience
@@ -991,18 +1037,36 @@ function AgosWorkspace() {
           canInstallPwa={Boolean(installPrompt)}
           onInstallPwa={() => void handleInstallPwa()}
           onEnterWorkspace={(tab) => {
+            if (!user) {
+              setPendingEntry('dashboard');
+              setAuthModalOpen(true);
+              return;
+            }
             if (tab) setActiveTab(tab);
             setShowLanding(false);
           }}
-          onLaunchCrisisDemo={handleRunCrisisDrill}
-          onOpenAuth={() => setAuthModalOpen(true)}
+          onLaunchCrisisDemo={() => {
+            if (!user) {
+              setPendingEntry('drill');
+              setAuthModalOpen(true);
+              return;
+            }
+            handleRunCrisisDrill();
+          }}
+          onOpenAuth={() => {
+            setPendingEntry('dashboard');
+            setAuthModalOpen(true);
+          }}
         />
         <AuthModal
           open={authModalOpen}
           onClose={() => setAuthModalOpen(false)}
           onLogin={handleLogin}
+          onRegister={handleRegister}
+          onGoogleLogin={handleGoogleLogin}
           backendConnected={backendConnected}
           demoMode={demoMode}
+          googleClientId={googleClientId}
         />
       </>
     );
@@ -1223,8 +1287,11 @@ function AgosWorkspace() {
         open={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         onLogin={handleLogin}
+        onRegister={handleRegister}
+        onGoogleLogin={handleGoogleLogin}
         backendConnected={backendConnected}
         demoMode={demoMode}
+        googleClientId={googleClientId}
       />
     </div>
   );
