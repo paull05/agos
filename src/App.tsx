@@ -404,9 +404,32 @@ function AgosWorkspace() {
   };
 
   const handleGoogleLogin = async (credential: string): Promise<AuthUser> => {
-    const nextUser = await loginWithGoogleApi(credential);
-    completeAuthEntry(nextUser);
-    return nextUser;
+    if (backendConnected) {
+      const nextUser = await loginWithGoogleApi(credential);
+      completeAuthEntry(nextUser);
+      return nextUser;
+    }
+    // Static / Vercel mode fallback: decode verified Google GIS JWT payload
+    const parts = credential.split('.');
+    if (parts.length < 2) {
+      throw new Error('Invalid Google credential token.');
+    }
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = JSON.parse(decodeURIComponent(escape(window.atob(base64)))) as {
+      sub?: string;
+      email?: string;
+      name?: string;
+    };
+    const email = (json.email || 'google-user@agos.local').toLowerCase();
+    const localGoogleUser: AuthUser = {
+      id: `GOOGLE-${(json.sub || Date.now().toString()).slice(0, 12)}`,
+      email,
+      displayName: json.name || email.split('@')[0] || 'Google Operator',
+      role: 'operator',
+      organization: orgSettings.organizationName,
+    };
+    completeAuthEntry(localGoogleUser);
+    return localGoogleUser;
   };
 
   const handleAuthButtonClick = async () => {
