@@ -231,38 +231,43 @@ export const AuthModal: React.FC<Props> = ({
           </button>
         </div>
 
-        {/* Google Sign-In */}
-        <div className="mb-4">
+        {/* Google Sign-In — Custom AGOS Obsidian Style + Official GSI Overlay */}
+        <div className="mb-4 relative">
+          <button
+            type="button"
+            onClick={handleGoogleFallbackClick}
+            className="w-full h-10 px-3 rounded-lg bg-[#18181B] hover:bg-[#202024] border border-white/[0.1] hover:border-white/[0.2] text-xs font-medium text-zinc-100 inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
+          >
+            <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+              <path
+                fill="#EA4335"
+                d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.8 9.1-9.2 0-.6-.1-1.1-.2-1.6H12z"
+              />
+              <path
+                fill="#34A853"
+                d="M3.6 7.3l3.2 2.3C7.7 7.6 9.7 6 12 6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 8.2 2.5 5 4.6 3.6 7.3z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M12 21.5c2.5 0 4.6-.8 6.2-2.3l-2.9-2.4c-.8.6-1.8 1-3.3 1-2.5 0-4.7-1.7-5.4-4l-3.2 2.5C4.8 19.3 8.1 21.5 12 21.5z"
+              />
+              <path
+                fill="#4285F4"
+                d="M21.1 12.3c0-.6-.1-1.1-.2-1.6H12v3.9h5.4c-.3 1.4-1.1 2.4-2.1 3.1l2.9 2.4c1.7-1.6 2.9-4 2.9-7.8z"
+              />
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+
           {googleClientId ? (
-            <div ref={googleBtnRef} className="w-full flex justify-center min-h-[40px]" />
+            <div
+              ref={googleBtnRef}
+              className={`absolute inset-0 overflow-hidden rounded-lg flex items-center justify-center ${
+                googleReady ? 'opacity-[0.01] cursor-pointer' : 'pointer-events-none opacity-0'
+              }`}
+              aria-label="Continue with Google"
+            />
           ) : null}
-          {(!googleClientId || !googleReady) && (
-            <button
-              type="button"
-              onClick={handleGoogleFallbackClick}
-              className="w-full py-2.5 px-3 rounded-lg bg-[#18181B] hover:bg-[#202024] border border-white/[0.1] text-xs font-medium text-zinc-100 inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
-            >
-              <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
-                <path
-                  fill="#EA4335"
-                  d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.8 9.1-9.2 0-.6-.1-1.1-.2-1.6H12z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M3.6 7.3l3.2 2.3C7.7 7.6 9.7 6 12 6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 8.2 2.5 5 4.6 3.6 7.3z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M12 21.5c2.5 0 4.6-.8 6.2-2.3l-2.9-2.4c-.8.6-1.8 1-3.3 1-2.5 0-4.7-1.7-5.4-4l-3.2 2.5C4.8 19.3 8.1 21.5 12 21.5z"
-                />
-                <path
-                  fill="#4285F4"
-                  d="M21.1 12.3c0-.6-.1-1.1-.2-1.6H12v3.9h5.4c-.3 1.4-1.1 2.4-2.1 3.1l2.9 2.4c1.7-1.6 2.9-4 2.9-7.8z"
-                />
-              </svg>
-              <span>Continue with Google</span>
-            </button>
-          )}
         </div>
 
         <div className="relative my-4 flex items-center">
